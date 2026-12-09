@@ -19,8 +19,9 @@ let T={},S={days:[]},L={exp:[],diary:[],pack:[]};
 let anim=0,D=0,at=0,moving=false,auto=false,pick=false,tab='todo',vb={x:0,y:0,w:10,h:10},px=1,whole=false,meXY=[0,0],meBob=0,face=1;
 let LON0=127,LAT0=37.5,KX=88.4;
 const place=id=>(T.places||{})[id]||{ko:'(지워진 장소)',zh:'',lon:LON0,lat:LAT0,todo:[],ph:[]};
-const P=(lon,lat)=>[(lon-LON0)*KX,-(lat-LAT0)*111.2];
-const unP=(x,y)=>[x/KX+LON0,-y/111.2+LAT0];
+const U=1000;/* 지도 내부 단위: 미터 (아이폰 렌더링 정밀도 문제 방지) */
+const P=(lon,lat)=>[(lon-LON0)*KX*U,-(lat-LAT0)*111.2*U];
+const unP=(x,y)=>[x/U/KX+LON0,-y/U/111.2+LAT0];
 const pos=p=>{const l=place(p.pid);return P(l.lon,l.lat)};
 const isHotel=id=>!!place(id).stay;
 const hotelIds=()=>Object.keys(T.places||{}).filter(isHotel);
@@ -32,7 +33,7 @@ const pts=()=>{const d=S.days[D];if(!d)return[];const ps0=prevStay(),a=(d.fromHo
   if(!lastDay()&&st&&(!a.length||a[a.length-1].pid!==st))a.push({pid:st,end:true,time:d.backTime||'',mode:d.backMode||'taxi'});return a};
 const ctrlPt=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1];return[(a[0]+b[0])/2-dy*.18,(a[1]+b[1])/2+dx*.18]};
 const bez=(a,c,b,t)=>[(1-t)**2*a[0]+2*(1-t)*t*c[0]+t*t*b[0],(1-t)**2*a[1]+2*(1-t)*t*c[1]+t*t*b[1]];
-const km=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const km=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/U;
 const svg=$('#map'),fig=$('#fig');
 const sym=()=>T.sym||'',cname=()=>T.curName||'';
 
@@ -112,7 +113,7 @@ function updTilesBtn(){$('#tilesBtn').textContent=tilesOn?(T.art==='shanghai'?'�
 function viewFor(list,minS){
   const W=fig.clientWidth||600,H=fig.clientHeight||420;
   let x0=Math.min(...list.map(p=>p[0])),x1=Math.max(...list.map(p=>p[0])),y0=Math.min(...list.map(p=>p[1])),y1=Math.max(...list.map(p=>p[1]));
-  let w=Math.max(x1-x0,minS)*1.5,h=Math.max(y1-y0,minS)*1.7;const cx=(x0+x1)/2;
+  let w=Math.max(x1-x0,minS*U)*1.5,h=Math.max(y1-y0,minS*U)*1.7;const cx=(x0+x1)/2;
   if(w/h<W/H)w=h*W/H;else h=w*H/W;const cy=(y0+y1)/2+h*.08;
   return{x:cx-w/2,y:cy-h/2,w,h};
 }
@@ -128,7 +129,7 @@ function camTo(v,ms,cb){const v0={...vb},my=anim,same=Math.abs(v.w-v0.w)/v0.w<.0
   requestAnimationFrame(f)}
 const lon2t=(lon,z)=>(lon+180)/360*2**z,lat2t=(lat,z)=>{const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z};
 const t2lon=(x,z)=>x/2**z*360-180,t2lat=(y,z)=>{const n=Math.PI-2*Math.PI*y/2**z;return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))};
-function drawTiles(){if(!tilesOn)return;const dpr=Math.min(2,window.devicePixelRatio||1),mpp=px*1000/dpr;
+function drawTiles(){if(!tilesOn)return;const dpr=Math.min(2,window.devicePixelRatio||1),mpp=px/dpr;
   let z=Math.round(Math.log2(156543.03*Math.cos(LAT0*Math.PI/180)/mpp));z=Math.max(3,Math.min(18,z));
   const [l0,a0]=unP(vb.x,vb.y),[l1,a1]=unP(vb.x+vb.w,vb.y+vb.h);
   const x0=Math.floor(lon2t(l0,z)),x1=Math.floor(lon2t(l1,z)),y0=Math.floor(lat2t(a0,z)),y1=Math.floor(lat2t(a1,z));
@@ -143,17 +144,17 @@ function drawBase(){
   const k=px;let g=`<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--water)"/><stop offset="1" style="stop-color:var(--water2)"/></linearGradient><filter id="sh" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#06231f" flood-opacity=".3"/></filter><pattern id="dots" width="${16*k}" height="${16*k}" patternUnits="userSpaceOnUse"><circle cx="${8*k}" cy="${8*k}" r="${1.1*k}" class="dot"/></pattern></defs>`;
   if(!tilesOn){g+=`<rect x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}" fill="url(#dots)"/>`;
    if(T.art==='shanghai'){
-    g+=PARKS.map(q=>{const c=P(q[0],q[1]);return`<ellipse class="park" cx="${c[0]}" cy="${c[1]}" rx="${Math.max(q[2],5*k)}" ry="${Math.max(q[3],4*k)}"/>`}).join('');
+    g+=PARKS.map(q=>{const c=P(q[0],q[1]);return`<ellipse class="park" cx="${c[0]}" cy="${c[1]}" rx="${Math.max(q[2]*U,5*k)}" ry="${Math.max(q[3]*U,4*k)}"/>`}).join('');
     const lk=P(120.975,31.13);
-    g+=`<polygon class="sea" points="${pl(COAST)}" stroke-width="${3*k}"/><ellipse class="sea" cx="${lk[0]}" cy="${lk[1]}" rx="4.5" ry="6" stroke-width="${3*k}"/>`;
-    const hw=Math.max(.42,10*k),sw=Math.max(.09,4.5*k);
+    g+=`<polygon class="sea" points="${pl(COAST)}" stroke-width="${3*k}"/><ellipse class="sea" cx="${lk[0]}" cy="${lk[1]}" rx="${4.5*U}" ry="${6*U}" stroke-width="${3*k}"/>`;
+    const hw=Math.max(.42*U,10*k),sw=Math.max(.09*U,4.5*k);
     g+=`<polyline class="bank" points="${pl(HP)}" stroke-width="${hw+5*k}"/><polyline class="river" points="${pl(HP)}" stroke-width="${hw}"/><polyline class="bank" points="${pl(SZ)}" stroke-width="${sw+3*k}"/><polyline class="river" points="${pl(SZ)}" stroke-width="${sw}"/>`;
-    if(vb.w<18)g+=DIST.map(d=>{const p=P(d[1],d[2]);return`<text class="dist" x="${p[0]}" y="${p[1]}" font-size="${20*k}" text-anchor="middle">${d[0]}</text>`}).join('');
-    if(vb.w<25){const lj=P(121.5065,31.2385),bt=P(121.4965,31.2325);
+    if(vb.w<18*U)g+=DIST.map(d=>{const p=P(d[1],d[2]);return`<text class="dist" x="${p[0]}" y="${p[1]}" font-size="${20*k}" text-anchor="middle">${d[0]}</text>`}).join('');
+    if(vb.w<25*U){const lj=P(121.5065,31.2385),bt=P(121.4965,31.2325);
       g+=`<g class="sky" transform="translate(${lj[0]} ${lj[1]}) scale(${k})" opacity=".9"><rect x="-30" y="-46" width="3" height="46" class="sk2"/><circle cx="-28.5" cy="-14" r="6.5" class="skr"/><circle cx="-28.5" cy="-36" r="4.5" class="skr"/><rect x="-29.3" y="-60" width="1.6" height="14" class="sk2"/><path d="M-12 0V-34l3-4 3 4V0Z" class="sk1"/><path d="M2 0V-52q3-6 6 0V0Z" class="sk2"/><path d="M4.5 -50h1v4h-1z" class="skw"/><path d="M14 0 Q13 -40 17 -76 Q20 -80 23 -76 Q27 -40 26 0Z" class="sk3"/><path d="M-36 0h68" class="skg"/></g><g transform="translate(${bt[0]} ${bt[1]}) scale(${k})"><path d="M-10 0h20l-4 5h-12z" class="boat"/><path d="M-1 0v-11l7 9z" class="sail"/></g>`}}}
-  const nice=[.2,.5,1,2,5,10,20,50,100,200].find(v=>v/k>=70)||200,Lw=nice;
+  const nice=[.2,.5,1,2,5,10,20,50,100,200].find(v=>v*U/k>=70)||200,Lw=nice*U;
   const sx=vb.x+vb.w-16*k-Lw,sy=vb.y+26*k;
-  g+=`<g class="scl"><rect x="${sx-6*k}" y="${sy-22*k}" width="${Lw+12*k}" height="${30*k}" rx="${6*k}" class="sbg"/><rect x="${sx}" y="${sy-3*k}" width="${Lw/2}" height="${6*k}" class="s1"/><rect x="${sx+Lw/2}" y="${sy-3*k}" width="${Lw/2}" height="${6*k}" class="s2"/><text x="${sx+Lw}" y="${sy-8*k}" text-anchor="end" font-size="${11*k}">${nice} km</text></g>`;
+  g+=`<g class="scl"><rect x="${sx-6*k}" y="${sy-22*k}" width="${Lw+12*k}" height="${30*k}" rx="${6*k}" class="sbg"/><rect x="${sx}" y="${sy-3*k}" width="${Lw/2}" height="${6*k}" class="s1"/><rect x="${sx+Lw/2}" y="${sy-3*k}" width="${Lw/2}" height="${6*k}" stroke-width="${1.2*k}" class="s2"/><text x="${sx+Lw}" y="${sy-8*k}" text-anchor="end" font-size="${11*k}">${nice} km</text></g>`;
   $('#base').innerHTML=g;
 }
 function drawRoute(){
