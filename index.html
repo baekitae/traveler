@@ -411,21 +411,22 @@ h3.sub{font-size:19px;margin:12px 0 4px}
   </form>
 </div>
 <style>
-.bnav{display:none}
+/* 탭 화면: 모든 화면 크기에서 한 번에 한 탭만 */
+body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.vw{display:none}
+body[data-v=map] .v-head,body[data-v=plan] .v-head{display:block}
+body[data-v=map] .v-map{display:grid}
+body[data-v=plan] .v-plan,body[data-v=wallet] .v-wallet,body[data-v=book] .v-book,body[data-v=check] .v-check{display:block}
+body[data-v=book] .book,body[data-v=plan] .plan,body[data-v=wallet] .panel:first-child{margin-top:14px}
+body[data-v=book] .v-book,body[data-v=wallet] .v-wallet,body[data-v=check] .v-check{padding-top:max(14px,env(safe-area-inset-top))}
+.check{padding-top:18px}
+.bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 20px));bottom:calc(10px + env(safe-area-inset-bottom));z-index:15;padding:6px;border:1px solid light-dark(#ffffffcc,#ffffff14);border-radius:24px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 30px light-dark(#0b2a2633,#0008)}
+.bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border-radius:18px;font-size:13px;color:var(--mute)}
+.bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bnav button[aria-current=page]{background:var(--red);color:#fff;font-weight:700}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 @media(max-width:900px){
- body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
- .vw{display:none}
- body[data-v=map] .v-head,body[data-v=plan] .v-head{display:block}
- body[data-v=map] .v-map{display:grid}
- body[data-v=plan] .v-plan,body[data-v=wallet] .v-wallet,body[data-v=book] .v-book,body[data-v=check] .v-check{display:block}
- body[data-v=book] .book,body[data-v=plan] .plan{margin-top:14px}
- .check{padding-top:18px}
  .top{padding-top:14px}.top h1{font-size:32px}.top p{font-size:14px}
- .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:2px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
- .bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;border-radius:12px;font-size:13px;color:var(--mute)}
- .bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
- .bnav button[aria-current=page]{color:var(--red);background:var(--soft);font-weight:700}
- .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
  .fig{height:clamp(320px,50vh,460px)}
  .v-head .sample{display:none}
  .days{padding-bottom:8px}
@@ -501,10 +502,6 @@ h2{letter-spacing:-.01em}
 .cg div{box-shadow:0 2px 0 var(--line),0 10px 24px light-dark(#0b2a2610,#0004)}
 /* floating bottom nav */
 @media(max-width:900px){
- .bnav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid light-dark(#ffffffcc,#ffffff14);border-radius:24px;padding:6px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(14px);box-shadow:0 12px 30px light-dark(#0b2a2633,#0008)}
- .bnav button{min-height:54px;border-radius:18px}
- .bnav button[aria-current=page]{background:var(--red);color:#fff}
- body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
  .hero{border-radius:0 0 26px 26px}
  .hero .top{padding-top:16px}
  .herosky{height:72px;opacity:.75}
