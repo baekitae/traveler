@@ -24,6 +24,7 @@ const P=(lon,lat)=>[(lon-LON0)*KX*U,-(lat-LAT0)*111.2*U];
 const unP=(x,y)=>[x/U/KX+LON0,-y/U/111.2+LAT0];
 const pos=p=>{const l=place(p.pid);return P(l.lon,l.lat)};
 const isHotel=id=>!!place(id).stay;
+const PCAT={stay:'숙소',sight:'관광지',food:'맛집',cafe:'카페·디저트',move:'공항·이동',etc:'기타'},CORD=['stay','move','sight','food','cafe','etc'],AORD=['난징동루·인민광장','와이탄·북와이탄','푸동·루자주이','신천지·티엔즈팡·예원','프랑스 조계지','징안·서쪽','근교','배달',''];
 const hotelIds=()=>Object.keys(T.places||{}).filter(isHotel);
 const lastDay=()=>D===S.days.length-1;
 const prevStay=()=>D>0?(S.days[D-1].stay||''):'';
@@ -201,7 +202,7 @@ function card(){
     memo:`<div class="dform"><textarea id="dText" placeholder="여기서 어땠는지 한 줄 남겨요"></textarea><div class="row2"><label class="file"><input type="file" id="dFile" accept="image/*"><span id="dFileT">사진 고르기</span></label><button class="btn go" type="button" id="dSave">기록 남기기</button></div></div><div class="dlog" id="dList"></div>`,
     pay:`<p>${esc(l.pay||'결제 메모가 없어요.')}</p>${tip200}`+(T.payph||[]).map(phRow).join('')};
   const local=l.zh&&l.zh!==l.ko;
-  el.innerHTML=`<div class="k">${head}</div><h2>${esc(l.ko)}</h2>${local?`<div class="zhrow"><span class="zh big">${esc(l.zh)}</span><button class="ib" type="button" data-say="${esc(kw(l))}" aria-label="장소 이름 ${esc(lname)}로 듣기">${SPK}</button></div>`:''}${l.addr?`<div class="addr zh">${esc(l.addr)}</div>`:''}
+  el.innerHTML=`<div class="k">${head}</div><h2>${esc(l.ko)}</h2>${l.cat&&PCAT[l.cat]&&!l.stay?`<div class="catl">${esc(PCAT[l.cat])}${l.area?' · '+esc(l.area):''}</div>`:''}${local?`<div class="zhrow"><span class="zh big">${esc(l.zh)}</span><button class="ib" type="button" data-say="${esc(kw(l))}" aria-label="장소 이름 ${esc(lname)}로 듣기">${SPK}</button></div>`:''}${l.addr?`<div class="addr zh">${esc(l.addr)}</div>`:''}
   ${p.memo?`<div class="memo">${esc(p.memo)}</div>`:''}
   ${local||l.addr?`<button class="taxi" type="button" data-big="${esc(p.pid)}">${esc(T.driverBtn||'기사님께 보여주기')} <span>크게 ›</span></button>`:''}
   <div class="tools"><a class="amap" href="${navUrl(l,p.mode)}" target="_blank" rel="noopener">${mapName()} 길찾기</a><a href="${findUrl(l)}" target="_blank" rel="noopener">${mapName()}에서 검색</a><button type="button" data-copy="${esc(((l.zh||l.ko).split(' · ')[0])+(l.addr?' '+l.addr:''))}">주소·이름 복사</button>${local?`<button type="button" data-say="${esc(takeMe()[0].replace(/[:：]\s*$/,'')+kw(l))}">${SPK} 목적지 말하기</button>`:''}</div>
@@ -241,7 +242,9 @@ function list(){
 }
 function addOpts(){
   const ent=Object.entries(T.places||{}).sort((a,b)=>String(a[1].ko).localeCompare(String(b[1].ko),'ko'));
-  $('#addSel').innerHTML=(ent.length?`<optgroup label="저장된 장소">${ent.map(([k,v])=>`<option value="${esc(k)}">${esc(v.ko)}${v.stay?' (숙소)':''}</option>`).join('')}</optgroup>`:'')+`<option value="__new">+ 새 장소 찾아서 추가</option>`;
+  const grp={};ent.forEach(([k,v])=>{const c=v.stay?'stay':(PCAT[v.cat]?v.cat:'etc'),g=c==='stay'||c==='etc'?PCAT[c]:PCAT[c]+(v.area?' · '+v.area:'');(grp[g]=grp[g]||{o:CORD.indexOf(c)*100+AORD.indexOf(v.area||''),l:[]}).l.push([k,v])});
+  const og=Object.entries(grp).sort((a,b)=>a[1].o-b[1].o).map(([g,x])=>`<optgroup label="${esc(g)}">${x.l.map(([k,v])=>`<option value="${esc(k)}">${esc(v.ko)}</option>`).join('')}</optgroup>`).join('');
+  $('#addSel').innerHTML=og+`<option value="__new">+ 새 장소 찾아서 추가</option>`;
   if(!ent.length){$('#addSel').value='__new';$('#add').classList.add('isnew')}
   $('#addMode').innerHTML=modeOpts('metro');
 }
