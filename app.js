@@ -168,8 +168,8 @@ function drawRoute(){
     const ov=c=>boxes.reduce((s,o)=>s+Math.max(0,Math.min(c[2],o[2])-Math.max(c[0],o[0]))*Math.max(0,Math.min(c[3],o[3])-Math.max(c[1],o[1])),0);
     const b=cand.find(c=>inV(c)&&!hit(c))||cand.filter(inV).sort((p,q)=>ov(p)-ov(q))[0]||cand[0];boxes.push(b);
     const rr=nums.length>2?17:13;
-    m+=`<g transform="translate(${x} ${y}) scale(${k})" class="mk${done?' done':''}${cur?' cur':''}${isHotel(g.pid)?' home':''}">${cur?'<circle class="ring" r="20"/>':''}<rect x="${-rr}" y="-13" width="${rr*2}" height="26" rx="13" filter="url(#sh)"/><text class="num" font-size="${nums.length>2?10.5:12.5}">${nums}</text></g>`;
-    lb+=`<g transform="translate(${b[0]} ${b[1]}) scale(${k})" class="pill${cur?' cur':''}"><rect width="${wp}" height="24" rx="12" filter="url(#sh)"/><text x="11" y="16.5" font-size="13">${esc(txt)}</text></g>`});
+    m+=`<g transform="translate(${x} ${y}) scale(${k})" class="mk${done?' done':''}${cur?' cur':''}${isHotel(g.pid)?' home':''}">${cur?'<circle class="ring" r="20"/>':''}<rect class="shd" x="${-rr}" y="-11.5" width="${rr*2}" height="26" rx="13"/><rect x="${-rr}" y="-13" width="${rr*2}" height="26" rx="13"/><text class="num" font-size="${nums.length>2?10.5:12.5}">${nums}</text></g>`;
+    lb+=`<g transform="translate(${b[0]} ${b[1]}) scale(${k})" class="pill${cur?' cur':''}"><rect class="shd" y="1.5" width="${wp}" height="24" rx="12"/><rect width="${wp}" height="24" rx="12"/><text x="11" y="16.5" font-size="13">${esc(txt)}</text></g>`});
   $('#route').innerHTML=r;$('#marks').innerHTML=m+lb;
 }
 function place_me(xy,bob=0){meXY=xy;meBob=bob;$('#me').setAttribute('transform',`translate(${xy[0]} ${xy[1]}) scale(${px})`);$('#meIn').setAttribute('transform',`translate(0 ${-bob-10})`);$('#meBody').setAttribute('transform',`scale(${face} 1)`)}
