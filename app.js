@@ -133,9 +133,11 @@ function drawTiles(){if(!tilesOn)return;const dpr=Math.min(2,window.devicePixelR
   const [l0,a0]=unP(vb.x,vb.y),[l1,a1]=unP(vb.x+vb.w,vb.y+vb.h);
   const x0=Math.floor(lon2t(l0,z)),x1=Math.floor(lon2t(l1,z)),y0=Math.floor(lat2t(a0,z)),y1=Math.floor(lat2t(a1,z));
   if((x1-x0+1)*(y1-y0+1)>80)return;const key=[z,x0,x1,y0,y1].join('/');if(key===tileKey)return;tileKey=key;let g='';const n=2**z;
+  const ov=px*1.5;
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(y<0||y>=n)continue;const xx=((x%n)+n)%n;const [ax,ay]=P(t2lon(x,z),t2lat(y,z)),[bx,by]=P(t2lon(x+1,z),t2lat(y+1,z));
-    g+=`<image href="https://tile.openstreetmap.org/${z}/${xx}/${y}.png" x="${ax}" y="${ay}" width="${bx-ax}" height="${by-ay}" preserveAspectRatio="none"/>`}
-  $('#tiles').innerHTML=`<g class="tiles">${g}</g>`}
+    g+=`<image href="https://tile.openstreetmap.org/${z}/${xx}/${y}.png" x="${ax-ov/2}" y="${ay-ov/2}" width="${bx-ax+ov}" height="${by-ay+ov}" preserveAspectRatio="none"/>`}
+  const [rx0,ry0]=P(t2lon(x0,z),t2lat(y0,z)),[rx1,ry1]=P(t2lon(x1+1,z),t2lat(y1+1,z));
+  $('#tiles').innerHTML=`<g class="tiles"><rect x="${rx0}" y="${ry0}" width="${rx1-rx0}" height="${ry1-ry0}" fill="#f2efe9"/>${g}</g>`}
 const cv=document.createElement('canvas').getContext('2d');const tw=t=>{cv.font='600 13px "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif';return cv.measureText(t).width};
 function drawBase(){
   const k=px;let g=`<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--water)"/><stop offset="1" style="stop-color:var(--water2)"/></linearGradient><filter id="sh" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#06231f" flood-opacity=".3"/></filter><pattern id="dots" width="${16*k}" height="${16*k}" patternUnits="userSpaceOnUse"><circle cx="${8*k}" cy="${8*k}" r="${1.1*k}" class="dot"/></pattern></defs>`;
