@@ -177,7 +177,8 @@ function drawRoute(){
   $('#route').innerHTML=r;$('#marks').innerHTML=m+lb;
 }
 function place_me(xy,bob=0){meXY=xy;meBob=bob;$('#me').setAttribute('transform',`translate(${xy[0]} ${xy[1]}) scale(${px})`);$('#meIn').setAttribute('transform',`translate(0 ${-bob-10})`);$('#meBody').setAttribute('transform',`scale(${face} 1)`)}
-function renderMap(){const ps=pts();$('#me').style.display=ps.length?'':'none';meXY=ps.length?pos(ps[Math.min(at,ps.length-1)]):[0,0];meBob=0;setView(targetView());$('#heart').style.display=moving?'none':'';$('#daynote').textContent=(S.days[D]||{}).note||'';prog()}
+function renderMap(){const ps=pts();$('#me').style.display=ps.length?'':'none';meXY=ps.length?pos(ps[Math.min(at,ps.length-1)]):[0,0];meBob=0;setView(targetView());$('#heart').style.display=moving?'none':'';{const dn=$('#daynote'),nt=(S.days[D]||{}).note||'';dn.innerHTML=nt?`<span class="dt">${esc(nt)}</span>`:'';dn.classList.remove('open');requestAnimationFrame(()=>{const t=dn.firstChild;dn.classList.toggle('long',!!t&&t.scrollHeight>t.clientHeight+2)})}prog()}
+$('#daynote').addEventListener('click',e=>{const dn=e.currentTarget;if(dn.classList.contains('long'))dn.classList.toggle('open')});
 function prog(){const ps=pts();$('#prog').innerHTML=ps.map((p,i)=>`<button type="button" data-jump="${i}" class="${i<at?'d':''}${i===at?' c':''}" aria-label="${esc(place(p.pid).ko)}"><i></i><span>${esc(p.start?'출발':p.end?'숙소':place(p.pid).ko)}</span></button>`).join('')}
 
 /* ---------- 장소 카드 ---------- */
