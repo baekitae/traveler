@@ -439,6 +439,7 @@ async function fx(){const c=T.cur||'KRW';if(c==='KRW'){FX={rate:1,date:'',src:''
   const ck=lsGet('tr-fx-'+c);if(ck&&ck.rate)FX=ck;else if(T.fx&&+T.fx.rate)FX={rate:+T.fx.rate,date:T.fx.date||'',src:T.fx.src||''};if(ck&&Date.now()-ck.at<3*3600e3){wallet();quick();return}
   try{const r=await fetch(`https://api.frankfurter.dev/v1/latest?base=${c}&symbols=KRW`);const j=await r.json();if(j&&j.rates&&+j.rates.KRW>0){FX={rate:+j.rates.KRW,date:j.date,src:'유럽중앙은행(ECB) 기준환율',at:Date.now()};lsSet('tr-fx-'+c,FX)}}catch(e){}
   wallet();quick();calc('c')}
+$('#noFee')&&$('#noFee').addEventListener('change',async e=>{T.noFee=e.target.checked;wallet();if(await saveMeta())toast(T.noFee?'수수료를 계산에서 뺐어요':'200위안 넘는 QR 결제에 수수료 3%를 계산해요')});
 function rr(k){if(k==='exp')wallet();if(k==='pack')pack();if(k==='diary'){dlog();if(tab==='memo'&&$('#dList'))memoList()}}
 const who=o=>o.by?`<span class="by">${esc(o.by)}</span>`:'';
 function calc(src){const r=rate(),a=$('#cny'),b=$('#krwIn');if(src==='k'){const v=+b.value;a.value=v?Math.round(v/r*100)/100:''}else if(src!=='none'){const v=+a.value;b.value=v?Math.round(v*r):''}
@@ -455,13 +456,15 @@ function wallet(){
   $('#rateLbl').textContent=`1${cname()} =`;
   calc('none');
   const ex=L.exp.filter(e=>+e.amt>0),tot=ex.reduce((s,e)=>s+ +e.amt,0),R=+T.payRule;
-  const fee=R?ex.filter(e=>(e.how==='ali'||e.how==='wx')&&+e.amt>R).reduce((s,e)=>s+e.amt*.03,0):0;
+  const feeOk=e=>R&&(e.how==='ali'||e.how==='wx')&&+e.amt>R,feeOn=e=>feeOk(e)&&!T.noFee&&e.fee!==false;
+  const fee=ex.filter(feeOn).reduce((s,e)=>s+e.amt*.03,0);
+  const nf=$('#noFee');if(nf){nf.closest('label').hidden=!R;nf.checked=!!T.noFee}
   $('#tot').innerHTML=`<div><small>지금까지 쓴 돈</small><b>${esc(cur(tot))}</b></div><div><small>원화로</small><b>${esc(won(tot))}</b></div><div><small>하루 평균</small><b>${esc(won(tot/Math.max(1,new Set(ex.map(e=>e.day)).size)))}</b></div>${fee?`<div><small>낸 것 같은 수수료</small><b>${esc(won(fee))}</b></div>`:''}`;
   const bc={};ex.forEach(e=>bc[e.cat]=(bc[e.cat]||0)+ +e.amt);const mx=Math.max(1,...Object.values(bc));
   $('#bars').innerHTML=Object.keys(CATS).filter(k=>bc[k]).map(k=>`<div class="bar"><span>${CATS[k]}</span><span class="tr"><i style="width:${bc[k]/mx*100}%"></i></span><span>${esc(cur(bc[k]))}</span></div>`).join('');
   const how=T.how||{},byD={};ex.forEach(e=>(byD[e.day]=byD[e.day]||[]).push(e));
   $('#exL').innerHTML=Object.keys(byD).sort((a,b)=>a-b).map(d=>{const its=byD[d].sort((a,b)=>b.ts-a.ts),s=its.reduce((x,e)=>x+ +e.amt,0);
-    return`<h3>${esc((S.days[d]||{}).label||'기타')}<small>${esc(cur(s))} · ${esc(won(s))}</small></h3>`+its.map(e=>`<div class="ex"><span class="c">${esc(CATS[e.cat]||'기타')}</span><span class="m">${esc(e.memo||CATS[e.cat]||'')}<small>${esc(how[e.how]||'')} ${who(e)}</small></span><span class="a">${esc(cur(+e.amt))}<small>${esc(won(+e.amt))}</small></span><button class="x" type="button" data-exdel="${esc(e.id)}" aria-label="삭제">×</button></div>`).join('')}).join('')||'<p class="sample">아직 적은 경비가 없어요. 위에서 금액을 넣고 적어 보세요.</p>';
+    return`<h3>${esc((S.days[d]||{}).label||'기타')}<small>${esc(cur(s))} · ${esc(won(s))}</small></h3>`+its.map(e=>`<div class="ex"><span class="c">${esc(CATS[e.cat]||'기타')}</span><span class="m">${esc(e.memo||CATS[e.cat]||'')}<small>${esc(how[e.how]||'')} ${who(e)}</small>${feeOk(e)&&!T.noFee?`<button type="button" class="feeb${feeOn(e)?' on':''}" data-exfee="${esc(e.id)}">${feeOn(e)?`수수료 ≈ ${esc(won(e.amt*.03))} · 안 냈으면 누르기`:'수수료 안 냄 ✓'}</button>`:''}</span><span class="a">${esc(cur(+e.amt))}<small>${esc(won(+e.amt))}</small></span><button class="x" type="button" data-exdel="${esc(e.id)}" aria-label="삭제">×</button></div>`).join('')}).join('')||'<p class="sample">아직 적은 경비가 없어요. 위에서 금액을 넣고 적어 보세요.</p>';
   const ds=$('#exDay'),cv0=ds.value;ds.innerHTML=S.days.map((d,i)=>`<option value="${i}">${esc(d.label)}</option>`).join('');ds.value=cv0!==''&&+cv0<S.days.length?cv0:D;
 }
 function pack(){const it=L.pack.slice().sort((a,b)=>(a.o??a.ts??0)-(b.o??b.ts??0)),d=it.filter(i=>i.done).length;
@@ -498,6 +501,7 @@ document.addEventListener('click',async e=>{const im=e.target.closest('.dent img
   if(t.id==='fxAuto'){S.rate=null;save();wallet();calc('c');return}
   if(t.dataset.amt){$('#cny').value=t.dataset.amt;calc('c');return}
   const arm=()=>{if(t.dataset.arm)return true;t.dataset.arm=1;t.textContent='삭제?';setTimeout(()=>{t.textContent='×';delete t.dataset.arm},2500);return false};
+  if(t.dataset.exfee){const x=L.exp.find(i=>i.id===t.dataset.exfee);if(x)updI('exp',x.id,{fee:x.fee===false?true:false});return}
   if(t.dataset.exdel){if(arm())delI('exp',t.dataset.exdel);return}
   if(t.dataset.pkdel){delI('pack',t.dataset.pkdel);return}
   if(t.dataset.ddel){if(!arm())return;const x=L.diary.find(i=>i.id===t.dataset.ddel);await delI('diary',t.dataset.ddel);if(x&&x.photo){try{await rpc('travel_del_photo',{p_code:CODE,p_id:x.photo})}catch(_){}}}});

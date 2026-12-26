@@ -247,7 +247,7 @@ h3.sub{font-size:19px;margin:12px 0 4px}
 .splits{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.splits span{background:var(--card);border-radius:999px;padding:3px 12px;font-weight:700;border:2px solid var(--line)}
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:14px 0}
 .tot div{background:var(--soft);border-radius:16px;padding:12px 14px}
-.tot small{display:block;color:var(--mute);font-size:13px}.tot b{font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;font-size:28px}
+.tot small{display:block;color:var(--mute);font-size:13px}.tot b{font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;font-size:clamp(20px,6.2vw,28px);white-space:nowrap}
 .bars{display:grid;gap:6px;margin-bottom:12px}
 .bar{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
 .bar .tr{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--red);border-radius:6px}
@@ -296,6 +296,7 @@ h3.sub{font-size:19px;margin:12px 0 4px}
 <div class="panel">
   <h2>여행 경비</h2>
   <div class="tot" id="tot"></div>
+  <label class="opt2 nofee"><input type="checkbox" id="noFee"> 수수료 안 붙는 카드예요 (예: 유니온페이 카드를 알리페이·위챗에 등록)</label>
   <div class="bars" id="bars"></div>
   <form class="ef" id="expF">
     <input id="exAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="¥ 금액" aria-label="금액(위안)" required>
@@ -617,6 +618,8 @@ svg .scl .sbg{fill:var(--card);opacity:.85}
 svg .mk rect.shd,svg .pill rect.shd{fill:#06231f!important;stroke:none!important;opacity:.18}
 .by{font-weight:600;color:var(--jade)}
 #cnInfo[hidden]{display:none}
+.nofee{font-size:14px;margin:-4px 0 12px;color:var(--mute)}.nofee[hidden]{display:none}
+.feeb{display:block;margin-top:4px;border:1px solid var(--line);background:var(--card);color:var(--mute);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;min-height:28px}.feeb.on{border-color:#f0b8a8;color:var(--red)}
 .bigv.scr{justify-content:flex-start;overflow:auto;padding-top:64px}
 .bigv .zh.ord{font-size:clamp(28px,7vw,60px);line-height:1.35}
 .bigi{display:grid;gap:10px;width:min(560px,100%)}.bigi:empty{display:none}.bigi img{width:100%;border-radius:14px;border:1px solid var(--line)}
