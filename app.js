@@ -48,6 +48,13 @@ function say(t){t=String(t).replace(/……|…/g,'').split('\n')[0];
   if(!('speechSynthesis' in window)){toast('이 기기에서는 음성 읽기를 지원하지 않아요');return}
   try{speechSynthesis.cancel();if(!voice)pickVoice();const u=new SpeechSynthesisUtterance(t);u.lang=T.lang||'zh-CN';if(voice)u.voice=voice;u.rate=$('#slow').checked?.75:1;speechSynthesis.speak(u)}catch(e){toast('음성 읽기를 시작하지 못했어요')}}
 const FAV=' ❤️',nm=l=>esc(l.ko)+(l.fav?`<span class="fav" title="와이프 픽">${FAV}</span>`:'');
+const oimg=u=>/^(img\/|https:)/.test(u)?`<img src="${esc(u)}" loading="lazy" alt="주문 화면">`:img(u);
+function ordHtml(k,l){if(!(l.orders||[]).length)return'';return`<div class="ords">${l.orders.map((o,i)=>`<div class="od"><div class="oh"><b class="zh">${esc(o.zh)}</b><span>${esc(o.ko||'')}${o.price?` · <em>${esc(o.price)}</em>`:''}</span></div>${o.note?`<p class="on">${esc(o.note)}</p>`:''}
+  <ol>${(o.lines||[]).map(x=>`<li><span class="zh">${esc(x[0])}</span> <small>${esc(x[1]||'')}</small></li>`).join('')}</ol>
+  <button type="button" class="taxi clerk" data-ord="${esc(k)}|${i}">점원에게 보여주기 <span>크게 ›</span></button>
+  ${(o.imgs||[]).length?`<details class="oim"><summary>주문 화면 사진 ${o.imgs.length}장 · 키오스크·배달앱에서 똑같이 고르기</summary><div class="oimgs">${o.imgs.map(oimg).join('')}</div></details>`:''}</div>`).join('')}</div>`}
+function ordBig(k,i){const l=place(k),o=(l.orders||[])[+i];if(!o)return;
+  big('你好，我要：\n'+o.zh+'\n'+(o.lines||[]).map(x=>x[0]).join('\n'),'',`${o.ko||o.zh}${o.price?' · '+o.price:''} — `+(o.lines||[]).map(x=>x[1]).filter(Boolean).join(' · '),o.imgs||[]);$('#bigZ').classList.add('ord')}
 const kw=l=>l.q||(l.zh||l.ko||'').split(/ · |（|\(/)[0].trim();
 const AM={walk:'walk',metro:'bus',bus:'bus',taxi:'car',ferry:'bus'},GM={walk:'walking',metro:'transit',bus:'transit',taxi:'driving',ferry:'transit'};
 const navUrl=(l,m)=>T.maps==='amap'?`https://uri.amap.com/navigation?to=${(+l.lon).toFixed(6)},${(+l.lat).toFixed(6)},${encodeURIComponent(kw(l))}&mode=${AM[m]||'bus'}&coordinate=wgs84&callnative=1&src=traveler`
@@ -198,7 +205,7 @@ function card(){
   const tip200=T.payRule?`<div class="tip">알리페이·위챗은 건당 ${T.payRule}${esc(cname())} 이하면 수수료 없음, 넘으면 3%. 큰 금액은 나눠 내거나 실물 카드.</div>`:'';
   const phs=(l.ph||[]).map(phRow).join('')+((T.common||[]).length?`<h3 class="sub">어디서나</h3>`+(T.common||[]).map(phRow).join(''):'');
   const panes={
-    todo:(l.todo&&l.todo.length?`<ul>${l.todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="sample">아직 적어둔 할 일이 없어요. 아래 "이 장소 정보 수정"에서 넣을 수 있어요.</p>')+(l.tip?`<div class="tip">${esc(l.tip)}</div>`:''),
+    todo:(l.todo&&l.todo.length?`<ul>${l.todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="sample">아직 적어둔 할 일이 없어요. 아래 "이 장소 정보 수정"에서 넣을 수 있어요.</p>')+(l.tip?`<div class="tip">${esc(l.tip)}</div>`:'')+ordHtml(p.pid,l),
     zh:phs||'<p class="sample">이 장소용 표현이 없어요. 아래 "이 장소 정보 수정"에서 넣을 수 있어요.</p>',
     how,
     memo:`<div class="dform"><textarea id="dText" placeholder="여기서 어땠는지 한 줄 남겨요"></textarea><div class="row2"><label class="file"><input type="file" id="dFile" accept="image/*"><span id="dFileT">사진 고르기</span></label><button class="btn go" type="button" id="dSave">기록 남기기</button></div></div><div class="dlog" id="dList"></div>`,
@@ -206,7 +213,7 @@ function card(){
   const local=l.zh&&l.zh!==l.ko;
   el.innerHTML=`<div class="k">${head}</div><h2>${nm(l)}</h2>${l.cat&&PCAT[l.cat]&&!l.stay?`<div class="catl">${esc(PCAT[l.cat])}${l.area?' · '+esc(l.area):''}</div>`:''}${local?`<div class="zhrow"><span class="zh big">${esc(l.zh)}</span><button class="ib" type="button" data-say="${esc(kw(l))}" aria-label="장소 이름 ${esc(lname)}로 듣기">${SPK}</button></div>`:''}${l.addr?`<div class="addr zh">${esc(l.addr)}</div>`:''}
   ${p.memo?`<div class="memo">${esc(p.memo)}</div>`:''}
-  ${local||l.addr?`<button class="taxi" type="button" data-big="${esc(p.pid)}">${esc(T.driverBtn||'기사님께 보여주기')} <span>크게 ›</span></button>`:''}
+  ${(local||l.addr)&&!l.orders?`<button class="taxi" type="button" data-big="${esc(p.pid)}">${esc(T.driverBtn||'기사님께 보여주기')} <span>크게 ›</span></button>`:''}
   <div class="tools"><a class="amap" href="${navUrl(l,p.mode)}" target="_blank" rel="noopener">${mapName()} 길찾기</a><a href="${findUrl(l)}" target="_blank" rel="noopener">${mapName()}에서 검색</a><button type="button" data-copy="${esc(((l.zh||l.ko).split(' · ')[0])+(l.addr?' '+l.addr:''))}">주소·이름 복사</button>${local?`<button type="button" data-say="${esc(takeMe()[0].replace(/[:：]\s*$/,'')+kw(l))}">${SPK} 목적지 말하기</button>`:''}</div>
   <div class="tabs" role="tablist">${[['todo','할 것'],['zh',lname.replace(/\(.*\)/,'')],['how','가는 법'],['pay','결제'],['memo','기록']].map(t=>`<button role="tab" type="button" data-tab="${t[0]}" aria-selected="${tab===t[0]}">${esc(t[1])}</button>`).join('')}</div>
   <div class="pane">${panes[tab]}</div>
@@ -294,8 +301,8 @@ function spots(){if(!$('#spList'))return;const all=Object.entries(T.places||{}).
     <h3>${nm(l)}</h3>${local?`<div class="zr"><span class="zh">${esc(l.zh)}</span><button class="ib" type="button" data-say="${esc(kw(l))}" aria-label="현지어로 듣기">${SPK}</button></div>`:''}
     ${used[k]?`<div class="in">일정에 있음 · ${esc([...new Set(used[k])].join(', '))}</div>`:''}
     ${(l.todo||[]).length?`<ul>${l.todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-    ${l.tip?`<div class="tp">${esc(l.tip)}</div>`:''}
-    <div class="acts2"><button type="button" class="add" data-spadd="${esc(k)}">+ 일정에 추가</button><a href="${findUrl(l)}" target="_blank" rel="noopener">${mapName()}</a><button type="button" data-big="${esc(k)}">기사님께</button><button type="button" data-edit="${esc(k)}">수정</button></div></article>`}).join('')||'<p class="sample">해당하는 장소가 없어요. 일정 탭의 "+ 새 장소 찾아서 추가"로 넣을 수 있어요.</p>';
+    ${l.tip?`<div class="tp">${esc(l.tip)}</div>`:''}${ordHtml(k,l)}
+    <div class="acts2"><button type="button" class="add" data-spadd="${esc(k)}">+ 일정에 추가</button><a href="${findUrl(l)}" target="_blank" rel="noopener">${mapName()}</a>${l.orders?`<button type="button" data-ord="${esc(k)}|0">점원에게</button>`:`<button type="button" data-big="${esc(k)}">기사님께</button>`}<button type="button" data-edit="${esc(k)}">수정</button></div></article>`}).join('')||'<p class="sample">해당하는 장소가 없어요. 일정 탭의 "+ 새 장소 찾아서 추가"로 넣을 수 있어요.</p>';
   const pc=$('#spArea [aria-pressed=true]');if(pc&&spArea)pc.scrollIntoView({block:'nearest',inline:'center'})}
 function spAdd(pid){const i=+$('#spDay').value||0,d=S.days[i],l=place(pid);if(!d)return;d.stops=d.stops||[];d.stops.push({pid,time:'',mode:l.m||'metro',memo:''});d.stops.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
   if(i===D)edited();else{save();days();spots()}toast(`${d.label} 일정에 넣었어요`)}
@@ -379,10 +386,11 @@ document.addEventListener('click',e=>{
   if(t.dataset.bt){btab=+t.dataset.bt;$('#bq').value='';book();return}
   if(t.dataset.z){big(t.dataset.z,t.dataset.p,t.dataset.m);return}
   if(t.dataset.res!=null){pickRes(+t.dataset.res);return}
+  if(t.dataset.ord){const[k,i]=t.dataset.ord.split('|');ordBig(k,i);return}
   if(t.dataset.edit){openEdit(t.dataset.edit);return}
   if(t.dataset.big){const l=place(t.dataset.big),tm=takeMe();big(tm[0]+(l.zh||l.ko)+(l.addr?'\n'+l.addr:''),tm[1]||'','여기로 데려가 주세요: '+l.ko)}
 });
-function big(z,p,m){$('#bigZ').textContent=z;$('#bigP').textContent=p||'';$('#bigM').textContent=m||'';$('#bigZ').style.whiteSpace='pre-line';$('#bigv').classList.add('on');$('#bigX').focus()}
+function big(z,p,m,ims){const bi=$('#bigI');bi.innerHTML=(ims||[]).map(oimg).join('');loadPhotos(bi);$('#bigv').classList.toggle('scr',!!(ims&&ims.length));$('#bigZ').classList.remove('ord');$('#bigZ').textContent=z;$('#bigP').textContent=p||'';$('#bigM').textContent=m||'';$('#bigZ').style.whiteSpace='pre-line';$('#bigv').classList.add('on');$('#bigX').focus()}
 $('#bigX').onclick=()=>$('#bigv').classList.remove('on');
 const stripTake=s=>{const tm=takeMe()[0];return s.startsWith(tm)?s.slice(tm.length):s};
 $('#bigS').onclick=()=>{const z=$('#bigZ').textContent,tm=takeMe()[0];say(z.startsWith(tm)?tm.replace(/[:：]\s*$/,'')+z.slice(tm.length):z)};
@@ -484,7 +492,7 @@ $('#expF').onsubmit=async e=>{e.preventDefault();const a=+$('#exAmt').value;if(!
   const ok=await addI('exp',{amt:a,cat:$('#exCat').value,how:$('#exHow').value,day:+$('#exDay').value,memo:$('#exMemo').value.trim()});if(ok){$('#exAmt').value='';$('#exMemo').value='';toast('경비를 적었어요')}};
 $('#pkF').onsubmit=async e=>{e.preventDefault();const t=$('#pkIn').value.trim();if(!t)return;$('#pkIn').value='';if(!await addI('pack',{t,done:false,o:Date.now()}))$('#pkIn').value=t};
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.pk){updI('pack',t.dataset.pk,{done:t.checked})}if(t.id==='dFile'){$('#dFileT').textContent=t.files[0]?'사진 1장 선택됨':'사진 고르기'}});
-document.addEventListener('click',async e=>{const im=e.target.closest('.dent img');if(im){im.classList.toggle('zoom');return}
+document.addEventListener('click',async e=>{const im=e.target.closest('.dent img,.oimgs img');if(im){im.classList.toggle('zoom');return}
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='dSave'){saveDiary();return}
   if(t.id==='fxAuto'){S.rate=null;save();wallet();calc('c');return}
