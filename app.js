@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sysReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let reduce=sysReduce&&!lsGet('tr-motion');if(sysReduce&&!reduce)document.documentElement.classList.add('motion-ok');
 const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 
 /* ---------- 통화·언어 목록 ---------- */
@@ -440,6 +440,8 @@ async function fx(){const c=T.cur||'KRW';if(c==='KRW'){FX={rate:1,date:'',src:''
   try{const r=await fetch(`https://api.frankfurter.dev/v1/latest?base=${c}&symbols=KRW`);const j=await r.json();if(j&&j.rates&&+j.rates.KRW>0){FX={rate:+j.rates.KRW,date:j.date,src:'유럽중앙은행(ECB) 기준환율',at:Date.now()};lsSet('tr-fx-'+c,FX)}}catch(e){}
   wallet();quick();calc('c')}
 $('#noFee')&&$('#noFee').addEventListener('change',async e=>{T.noFee=e.target.checked;wallet();if(await saveMeta())toast(T.noFee?'수수료를 계산에서 뺐어요':'200위안 넘는 QR 결제에 수수료 3%를 계산해요')});
+{const mb=$('#motionBtn');if(mb){mb.hidden=!sysReduce;const up=()=>{mb.textContent=reduce?'🚶 걷는 모습 보기':'움직임 줄이기';mb.setAttribute('aria-pressed',String(!reduce))};up();
+  mb.onclick=()=>{reduce=!reduce;lsSet('tr-motion',!reduce);document.documentElement.classList.toggle('motion-ok',!reduce);up();toast(reduce?'움직임을 줄였어요':'캐릭터가 걸어서 이동해요')}}}
 function rr(k){if(k==='exp')wallet();if(k==='pack')pack();if(k==='diary'){dlog();if(tab==='memo'&&$('#dList'))memoList()}}
 const who=o=>o.by?`<span class="by">${esc(o.by)}</span>`:'';
 function calc(src){const r=rate(),a=$('#cny'),b=$('#krwIn');if(src==='k'){const v=+b.value;a.value=v?Math.round(v/r*100)/100:''}else if(src!=='none'){const v=+a.value;b.value=v?Math.round(v*r):''}

@@ -28,7 +28,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
 .scroll{overflow-x:auto}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not(.motion-ok) *,:root:not(.motion-ok) *::before,:root:not(.motion-ok) *::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -147,6 +147,7 @@ svg .heart{fill:var(--red);transform-box:fill-box;transform-origin:center;animat
     <button class="btn go nav" id="next"><span id="nextT">다음 장소</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="btn" id="auto">자동 재생</button>
     <button class="btn ic" id="restart" aria-label="처음부터"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+    <button type="button" class="motionb" id="motionBtn" hidden></button>
     <label>속도 <select id="speed"><option value=".6">천천히</option><option value="1" selected>보통</option><option value="2">빠르게</option></select></label>
   </div></div>
 </section>
@@ -618,6 +619,7 @@ svg .scl .sbg{fill:var(--card);opacity:.85}
 svg .mk rect.shd,svg .pill rect.shd{fill:#06231f!important;stroke:none!important;opacity:.18}
 .by{font-weight:600;color:var(--jade)}
 #cnInfo[hidden]{display:none}
+.motionb{grid-column:1/-1;justify-self:start;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;min-height:36px}.motionb[hidden]{display:none}.motionb[aria-pressed=false]{background:var(--jade);color:#fff;border-color:var(--jade)}
 .nofee{font-size:14px;margin:-4px 0 12px;color:var(--mute)}.nofee[hidden]{display:none}
 .feeb{display:block;margin-top:4px;border:1px solid var(--line);background:var(--card);color:var(--mute);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;min-height:28px}.feeb.on{border-color:#f0b8a8;color:var(--red)}
 .bigv.scr{justify-content:flex-start;overflow:auto;padding-top:64px}
