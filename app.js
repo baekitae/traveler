@@ -311,15 +311,21 @@ let WX=null,wxBusy=false;
 async function wxLoad(force){const c=T.center;if(!c)return;const key='tr-wx-'+TRIP,ck=lsGet(key);if(ck&&!WX)WX=ck;
   if(!force&&WX&&Date.now()-WX.at<20*60e3)return;if(wxBusy)return;wxBusy=true;
   const [lon,lat]=c,days=tripDays();
-  try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_probability_max,precipitation_sum,sunset&timezone=auto&forecast_days=16`;
+  try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_probability_max,precipitation_sum,sunset&hourly=precipitation_probability,precipitation,weather_code&timezone=auto&forecast_days=16`;
     const j=await (await fetch(u)).json();if(!j||!j.daily)throw 0;const D0={};j.daily.time.forEach((t,k)=>D0[t]={c:j.daily.weather_code[k],hi:j.daily.temperature_2m_max[k],lo:j.daily.temperature_2m_min[k],flo:j.daily.apparent_temperature_min[k],pp:j.daily.precipitation_probability_max[k],mm:j.daily.precipitation_sum[k],ss:j.daily.sunset[k]});
+    const H0={};if(j.hourly&&j.hourly.time)j.hourly.time.forEach((t,k)=>{const d=t.slice(0,10),hr=+t.slice(11,13);(H0[d]=H0[d]||[])[hr]={p:j.hourly.precipitation_probability[k],mm:j.hourly.precipitation[k],c:j.hourly.weather_code[k]}});
     let past=null;const miss=days.filter(d=>!D0[d.date]);
     if(miss.length){try{const sh=t=>{const x=new Date(t+'T12:00:00');x.setFullYear(x.getFullYear()-1);return ymd(x)},s0=sh(miss[0].date),s1=sh(miss[miss.length-1].date);
       const p=await (await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${s0}&end_date=${s1}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`)).json();
       if(p&&p.daily){past={};p.daily.time.forEach((t,k)=>past[t]={c:p.daily.weather_code[k],hi:p.daily.temperature_2m_max[k],lo:p.daily.temperature_2m_min[k],mm:p.daily.precipitation_sum[k]})}}catch(e){}}
-    WX={at:Date.now(),tz:j.timezone,cur:j.current,daily:D0,past};lsSet(key,WX)}catch(e){}
+    WX={at:Date.now(),tz:j.timezone,cur:j.current,daily:D0,hourly:H0,past};lsSet(key,WX)}catch(e){}
   wxBusy=false}
 const r0=v=>v==null||isNaN(v)?'–':Math.round(v);
+function rainWin(date){const h=(WX.hourly||{})[date];if(!h)return'';const wet=h.map(x=>!!x&&(x.p>=40||x.mm>=0.2));const rs=[];let a=-1;
+  for(let i=0;i<=24;i++){if(wet[i]&&a<0)a=i;if(!wet[i]&&a>=0){rs.push([a,i]);a=-1}}
+  if(!rs.length)return'';const snow=h.some((x,i)=>x&&wet[i]&&[71,73,75,77,85,86].includes(x.c));
+  const mx=i=>Math.max(...h.slice(rs[i][0],rs[i][1]).map(x=>x?x.p||0:0));
+  return`${snow?'❄️ 눈':'🕒 비'} 예상 `+rs.map((r,i)=>(r[1]-r[0]>=23?'하루 종일':`${r[0]}~${r[1]}시`)+` (최대 ${mx(i)}%)`).join(', ')}
 function wxTips(d){const t=[];if(d.pp>=50||d.mm>=1)t.push('☂️ 우산 챙기기');else if(d.pp>=30)t.push('☂️ 작은 우산 있으면 안심');
   if(d.lo!=null&&d.lo<=0)t.push('🧤 영하 — 패딩·장갑·목도리');else if(d.lo!=null&&d.lo<=4)t.push('🧣 쌀쌀 — 두꺼운 외투·목도리');
   if(d.flo!=null&&d.lo!=null&&d.lo-d.flo>=5)t.push('💨 바람이 차서 더 춥게 느껴져요');return t}
@@ -337,7 +343,7 @@ function wxPaint(){const el=$('#wxNow');if(!el)return;const city=T.city||'여행
     const w=wxc(d.c),tips=est?[]:wxTips(d);
     return`<li class="wxd${x.date===today?' now':''}${est?' est':''}"><span class="dl">${esc(x.label)}${x.date===today?' <i>오늘</i>':''}</span><span class="ic">${w[0]}</span>
      <span class="tm"><b>${r0(d.hi)}°</b> / ${r0(d.lo)}°</span><span class="ds">${esc(w[1])}${est?' <em>작년 이날</em>':d.pp!=null?` · 강수 ${r0(d.pp)}%`:''}</span>
-     ${st?`<span class="sts">${esc(st)}</span>`:''}${tips.length?`<span class="tps">${tips.map(esc).join(' &nbsp;')}</span>`:''}</li>`}).join('');
+     ${!est&&rainWin(x.date)?`<span class="rw">${esc(rainWin(x.date))}</span>`:''}${st?`<span class="sts">${esc(st)}</span>`:''}${tips.length?`<span class="tps">${tips.map(esc).join(' &nbsp;')}</span>`:''}</li>`}).join('');
   $('#wxDays').innerHTML=rows||'<li class="sample">여행 날짜를 찾지 못했어요.</li>';
   const ds=days.map(x=>WX.daily[x.date]).filter(Boolean),lo=Math.min(...ds.map(d=>d.lo)),hi=Math.max(...ds.map(d=>d.hi)),rain=ds.filter(d=>d.pp>=50).length;
   $('#wxPack').innerHTML=ds.length?`<b>옷차림 한 줄 정리</b> 여행 기간 ${r0(lo)}°~${r0(hi)}°${rain?` · 비 올 확률 높은 날 ${rain}일`:''}. ${lo<=2?'패딩이나 두꺼운 코트, 히트텍, 장갑·목도리를 챙기세요.':lo<=7?'코트나 경량 패딩에 니트를 겹쳐 입으세요.':'얇은 겉옷을 겹쳐 입으면 충분해요.'} 황푸강 바람이 세서 야경 볼 땐 더 춥게 느껴져요.`:'';
